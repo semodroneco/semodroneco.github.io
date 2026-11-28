@@ -711,6 +711,10 @@
       '<div class="card pad"><h3>Numbering</h3><div class="row2">' + f('Estimate prefix', 'estimatePrefix') + f('Next estimate #', 'nextEstimateNumber', { mode: 'numeric' }) +
       '</div><div class="row2">' + f('Invoice prefix', 'invoicePrefix') + f('Next invoice #', 'nextInvoiceNumber', { mode: 'numeric' }) + '</div></div>' +
       '</div><div>' +
+      '<div class="card pad"><h3>Appearance</h3><div class="theme-choice">' +
+      [['system', 'Match this computer'], ['light', 'Light'], ['dark', 'Dark']].map(function (o) {
+        return '<button class="chip' + (currentTheme() === o[0] ? ' on' : '') + '" data-act="theme" data-value="' + o[0] + '">' + o[1] + '</button>';
+      }).join('') + '</div><p class="hint">Saved on this computer only. The phone app follows the phone\u2019s own setting.</p></div>' +
       '<div class="card pad"><h3>Defaults</h3>' + f('Default sales tax (%)', 'defaultTaxPercent', { mode: 'decimal' }) +
       '<div class="row2">' + f('Invoice due in (days)', 'invoiceDueDays', { mode: 'numeric' }) + f('Estimate valid for (days)', 'estimateValidDays', { mode: 'numeric' }) + '</div>' +
       f('Payment instructions (invoices)', 'paymentInstructions', { area: true }) + f('Default invoice terms', 'invoiceTerms', { area: true }) +
@@ -738,6 +742,18 @@
     });
     if (UI.pendingLogo !== undefined) { st.logo = UI.pendingLogo; st.logoUpdatedAt = Date.now(); }
     return st;
+  }
+
+  // ---------- Appearance (saved on this computer only) ----------
+  var THEME = 'semo.theme';
+  function currentTheme() {
+    var t = null;
+    try { t = localStorage.getItem(THEME); } catch (e) { /* blocked */ }
+    return t === 'light' || t === 'dark' ? t : 'system';
+  }
+  function applyTheme(t) {
+    if (t === 'light' || t === 'dark') document.documentElement.setAttribute('data-theme', t);
+    else document.documentElement.removeAttribute('data-theme');
   }
 
   // ---------- Modals ----------
@@ -1072,6 +1088,12 @@
       });
     },
     // Settings
+    theme: function (el) {
+      var t = el.dataset.value;
+      try { if (t === 'system') localStorage.removeItem(THEME); else localStorage.setItem(THEME, t); } catch (e) { /* blocked */ }
+      applyTheme(t);
+      document.querySelectorAll('[data-act=theme]').forEach(function (b) { b.classList.toggle('on', b.dataset.value === t); });
+    },
     'settings-save': function () {
       putSettings(readSettingsForm());
       UI.pendingLogo = undefined;
