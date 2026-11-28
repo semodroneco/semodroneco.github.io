@@ -328,7 +328,7 @@
     }
     var r = route();
     if (!$('#shell')) {
-      root.innerHTML = '<div id="shell"><header class="top"><a href="#/estimates" class="brand"><img id="brand-logo" alt="SEMO Drone Co"></a>' +
+      root.innerHTML = '<div id="shell"><header class="top"><div class="brand"><img id="brand-logo" alt="SEMO Drone Co"></div>' +
         '<nav id="nav"></nav><button id="sync" class="sync" data-act="sync-now"></button></header>' +
         '<div id="banner"></div><main id="view"></main></div>';
     }
