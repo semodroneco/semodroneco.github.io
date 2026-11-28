@@ -1,10 +1,11 @@
 # semodroneco.github.io
 
-Short, branded links for estimates and invoices sent from the SEMO Drone Invoices app.
-
-`https://semodroneco.github.io/?d=<code>` shows the SEMO Drone Co logo and forwards the client to the
-estimate/invoice page served by the Google Apps Script (`linkServer` in `config.js`). Text messages
-show a preview card with the logo (`preview.png`).
+- `/?d=<code>`: short, branded client links for estimates and invoices. Shows the SEMO Drone Co logo,
+  gives text messages a preview card (`preview.png`), and forwards to the Google Apps Script in
+  `config.js`.
+- `/app/`: the computer version of SEMO Drone Invoices. Sign in with the connection key from the
+  phone (Settings → Client links & e-signatures → Computer access). Data syncs with the phone through
+  the same Google Apps Script.
 
 To point links at a different Apps Script deployment, edit `config.js` and replace the URL.
 
