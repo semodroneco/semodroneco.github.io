@@ -62,7 +62,7 @@ details { margin: 4px 0 12px; } summary { cursor: pointer; color: var(--muted); 
 
 /* Buttons */
 .btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; font: inherit; font-weight: 600; font-size: 14px;
-  padding: 9px 16px; border-radius: 999px; border: 1px solid #b8c4c9; background: #fff; color: var(--ink); cursor: pointer; text-decoration: none; }
+  padding: 9px 16px; border-radius: 999px; border: 1px solid #b8c4c9; background: #fff; color: var(--ink); cursor: pointer; text-decoration: none; white-space: nowrap; }
 .btn:hover { background: var(--bg); }
 .btn.primary { background: var(--teal); border-color: var(--teal); color: #fff; }
 .btn.primary:hover { background: var(--teal-dark); }
@@ -141,6 +141,12 @@ img.sig { display: block; max-width: 100%; max-height: 130px; background: #fff; 
 .modal { position: relative; background: #fff; border-radius: 16px; padding: 22px; width: 100%; max-width: 560px; max-height: calc(100vh - 32px); overflow: auto; box-shadow: 0 10px 40px rgba(0,0,0,.25); }
 .modal-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 14px; }
 .modal-actions .left { margin-right: auto; }
+ol.steps { padding-left: 20px; margin: 0 0 6px; }
+ol.steps li { margin-bottom: 14px; }
+ol.steps li::marker { font-weight: 700; color: var(--teal); }
+.inline { display: flex; gap: 8px; align-items: center; margin-top: 4px; }
+.inline input { margin-top: 0; }
+.hint.or { border-top: 1px solid var(--line); padding-top: 12px; margin-top: 4px; }
 .pick-list { display: grid; gap: 6px; max-height: 60vh; overflow: auto; }
 .pick { display: flex; justify-content: space-between; gap: 12px; text-align: left; font: inherit; border: 1px solid var(--line); background: #fff; border-radius: 10px; padding: 10px 12px; cursor: pointer; }
 .pick:hover { border-color: var(--teal); background: #f7fbfc; }

@@ -31,15 +31,24 @@
   }
 
   function copyText(text) {
-    if (navigator.clipboard && window.isSecureContext) {
-      return navigator.clipboard.writeText(text).then(function () { toast('Copied'); });
+    function fallback() {
+      var ta = document.createElement('textarea');
+      ta.value = text;
+      ta.setAttribute('readonly', '');
+      ta.style.position = 'fixed';
+      ta.style.opacity = '0';
+      document.body.appendChild(ta);
+      ta.select();
+      var ok = false;
+      try { ok = document.execCommand('copy'); } catch (e) { ok = false; }
+      document.body.removeChild(ta);
+      if (ok) toast('Copied');
+      else toast('Couldn\u2019t copy automatically. Select the text and press Ctrl+C.', true);
     }
-    var ta = document.createElement('textarea');
-    ta.value = text;
-    document.body.appendChild(ta);
-    ta.select();
-    try { document.execCommand('copy'); toast('Copied'); } catch (e) { toast('Copy failed. Select the text and copy it.', true); }
-    document.body.removeChild(ta);
+    if (navigator.clipboard && window.isSecureContext) {
+      return navigator.clipboard.writeText(text).then(function () { toast('Copied'); }, fallback);
+    }
+    fallback();
     return Promise.resolve();
   }
 
@@ -804,11 +813,17 @@
       UI.modal.link = link;
       var msg = Core.textMessage(S.documents[uid], c, settings(), link);
       $('#tl-body').innerHTML =
-        '<p class="hint">Computers can’t send texts directly. Copy the message below and paste it into Google Messages for web, or text it from your phone.</p>' +
-        '<label>Client mobile number<input id="tl-phone" readonly value="' + esc(c ? Core.phone(c.phone) : '') + '"></label>' +
-        '<label>Message<textarea id="tl-msg" rows="5">' + esc(msg) + '</textarea></label>' +
-        '<div class="row"><button class="btn primary" data-act="tl-copy-msg">Copy message</button><button class="btn" data-act="tl-copy-link">Copy link only</button>' +
-        '<a class="btn" href="https://messages.google.com/web/conversations/new" target="_blank" rel="noopener">Open Google Messages ↗</a></div>';
+        '<p class="hint">Google Messages for web can’t be filled in by other websites, so it takes three quick steps:</p>' +
+        '<ol class="steps">' +
+        '<li><label>Client mobile number<span class="inline"><input id="tl-phone" data-phone inputmode="tel" placeholder="(573)555-0100" value="' +
+          esc(c ? Core.phone(c.phone) : '') + '"><button class="btn" data-act="tl-copy-phone">Copy number</button></span></label></li>' +
+        '<li><a class="btn" href="https://messages.google.com/web/conversations/new" target="_blank" rel="noopener">Open Google Messages ↗</a> ' +
+          '<span class="hint">Paste the number into the “To” box and choose it.</span></li>' +
+        '<li><label>Message<textarea id="tl-msg" rows="5">' + esc(msg) + '</textarea></label>' +
+          '<button class="btn primary" data-act="tl-copy-msg">Copy message</button> <span class="hint">Paste it into the message box and send.</span></li></ol>' +
+        '<p class="hint or">Or, if this computer has a texting app connected to your phone (Phone Link on Windows, Messages on a Mac with iPhone), ' +
+          'open it with the number and message already filled in:</p>' +
+        '<div class="row"><button class="btn" data-act="tl-sms">Open texting app</button><button class="btn link" data-act="tl-copy-link">Copy link only</button></div>';
     }).catch(function (e) {
       $('#tl-body').innerHTML = '<p class="err">' + esc(e.message) + '</p>';
     });
@@ -903,6 +918,17 @@
     textlink: function (el) { openTextLink(el.dataset.uid); },
     'tl-copy-msg': function () { copyText($('#tl-msg').value); markSent(UI.modal.uid); },
     'tl-copy-link': function () { copyText(UI.modal.link); markSent(UI.modal.uid); },
+    'tl-copy-phone': function () {
+      var v = $('#tl-phone').value.trim();
+      if (!v) { toast('Enter the client’s mobile number first.', true); return; }
+      copyText(v);
+    },
+    'tl-sms': function () {
+      var digits = Core.phoneDigits($('#tl-phone').value);
+      if (digits.length !== 10) { toast('Enter the client’s 10-digit mobile number first.', true); return; }
+      markSent(UI.modal.uid);
+      window.location.href = 'sms:+1' + digits + '?body=' + encodeURIComponent($('#tl-msg').value);
+    },
     'copy-link': function (el) { var d = S.documents[el.dataset.uid]; if (d && d.shareToken) copyText(linkFor(d.shareToken)); },
     'pdf-view': function (el) {
       var w = window.open('', '_blank');
