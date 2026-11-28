@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>SEMO Drone Co</title>
+  <meta name="description" content="View your estimate or invoice from SEMO Drone Co.">
+  <!-- Link preview card shown in text messages and chat apps -->
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="SEMO Drone Co">
+  <meta property="og:title" content="SEMO Drone Co">
+  <meta property="og:description" content="Tap to view your estimate or invoice. Estimates can be signed online.">
+  <meta property="og:image" content="https://semodroneco.github.io/preview.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="SEMO Drone Co logo">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="robots" content="noindex">
+  <link rel="icon" type="image/png" href="icon.png">
+  <link rel="apple-touch-icon" href="icon.png">
+  <meta name="theme-color" content="#0B7A93">
+  <style>
+    :root { --teal: #0B7A93; --orange: #E8800C; --ink: #1d2327; --muted: #5f6b72; --bg: #f3f7f8; }
+    * { box-sizing: border-box; }
+    body { margin: 0; min-height: 100vh; display: flex; align-items: center; justify-content: center;
+      background: var(--bg); color: var(--ink);
+      font: 16px/1.5 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; }
+    main { width: 100%; max-width: 440px; margin: 16px; background: #fff; border-radius: 16px; padding: 32px 24px;
+      text-align: center; box-shadow: 0 1px 3px rgba(0,0,0,.08); position: relative; overflow: hidden; }
+    main::before { content: ""; position: absolute; inset: 0 0 auto 0; height: 6px;
+      background: linear-gradient(90deg, var(--teal) 72%, var(--orange) 72%); }
+    img { width: 100%; max-width: 300px; height: auto; }
+    p { margin: 16px 0 0; color: var(--muted); }
+    .spin { width: 28px; height: 28px; margin: 20px auto 0; border: 3px solid #d5e6ea; border-top-color: var(--teal);
+      border-radius: 50%; animation: s 0.9s linear infinite; }
+    @keyframes s { to { transform: rotate(360deg); } }
+    a.btn { display: inline-block; margin-top: 18px; padding: 12px 22px; border-radius: 999px; background: var(--teal);
+      color: #fff; font-weight: 700; text-decoration: none; }
+    .hidden { display: none; }
+  </style>
+  <script src="config.js"></script>
+</head>
+<body>
+  <main>
+    <img src="logo.png" alt="SEMO Drone Co">
+    <div id="opening" class="hidden">
+      <div class="spin" aria-hidden="true"></div>
+      <p>Opening your document…</p>
+      <a id="go" class="btn" href="#">Tap here if it doesn't open</a>
+    </div>
+    <div id="home">
+      <p>Estimates &amp; invoices</p>
+      <p id="note">Open the link from the text or email we sent you to view your estimate or invoice.</p>
+    </div>
+  </main>
+  <script>
+    (function () {
+      var params = new URLSearchParams(location.search);
+      var token = params.get('d') || '';
+      var server = (window.SEMO_CONFIG && window.SEMO_CONFIG.linkServer) || '';
+      if (/^[A-Za-z0-9_-]{16,64}$/.test(token) && /^https:\/\/script\.google\.com\/.+\/exec$/.test(server)) {
+        var target = server + '?d=' + encodeURIComponent(token);
+        document.getElementById('home').className = 'hidden';
+        document.getElementById('opening').className = '';
+        document.getElementById('go').href = target;
+        location.replace(target);
+      } else if (token) {
+        document.getElementById('note').textContent =
+          'This link isn’t working right now. Please contact us and we’ll send you a new one.';
+      }
+    })();
+  </script>
+</body>
+</html>
