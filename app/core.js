@@ -115,17 +115,25 @@
     return String(prefix || '') + String(n).padStart(4, '0');
   };
 
-  /** Next number: the settings counter, but never one already used (phone and computer may both create). */
-  Core.nextNumber = function (prefix, counter, existingNumbers) {
-    prefix = String(prefix || '');
+  /**
+   * Estimates and invoices share one count: the settings counter, but never a number already used by
+   * any estimate or invoice (the phone and the computer can both create them).
+   */
+  Core.nextShared = function (counter, allNumbers) {
     var max = 0;
-    (existingNumbers || []).forEach(function (num) {
-      num = String(num || '');
-      if (num.indexOf(prefix) !== 0) return;
-      var rest = num.slice(prefix.length);
-      if (/^\d+$/.test(rest)) max = Math.max(max, parseInt(rest, 10));
+    (allNumbers || []).forEach(function (num) {
+      var m = /(\d+)$/.exec(String(num || '').trim());
+      if (m) max = Math.max(max, parseInt(m[1], 10));
     });
     return Math.max(Number(counter) || 1, max + 1);
+  };
+
+  /** EST-0007 -> INV-0007, so an invoice keeps its estimate's number. Null for other formats. */
+  Core.matchingInvoiceNumber = function (estimateNumber, estimatePrefix, invoicePrefix) {
+    var n = String(estimateNumber || ''), p = String(estimatePrefix || '');
+    if (n.indexOf(p) !== 0) return null;
+    var digits = n.slice(p.length);
+    return /^\d+$/.test(digits) ? String(invoicePrefix || '') + digits : null;
   };
 
   // ---------- Phone numbers: (XXX)XXX-XXXX ----------

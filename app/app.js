@@ -213,15 +213,15 @@
   function putService(s) { stage('service', s.uid, strip(s)); }
   function putSettings(st) { stage('settings', 'settings', st); }
 
+  /** Estimates and invoices share one count, so invoice numbers never fall behind. */
   function assignNumber(type) {
     var st = settings();
-    var isInv = type === 'INVOICE';
-    var prefix = isInv ? st.invoicePrefix : st.estimatePrefix;
-    var nums = docsOf(type).map(function (d) { return d.number; });
-    var n = Core.nextNumber(prefix, isInv ? st.nextInvoiceNumber : st.nextEstimateNumber, nums);
-    if (isInv) st.nextInvoiceNumber = n + 1; else st.nextEstimateNumber = n + 1;
+    var all = Object.keys(S.documents).map(function (k) { return S.documents[k].number; });
+    var n = Core.nextShared(Math.max(Number(st.nextEstimateNumber) || 1, Number(st.nextInvoiceNumber) || 1), all);
+    st.nextEstimateNumber = n + 1;
+    st.nextInvoiceNumber = n + 1;
     putSettings(st);
-    return Core.formatNumber(prefix, n);
+    return Core.formatNumber(type === 'INVOICE' ? st.invoicePrefix : st.estimatePrefix, n);
   }
 
   function newDocData(type) {
@@ -708,8 +708,10 @@
       '<div class="card pad"><h3>Business info (printed on documents)</h3>' + f('Business name', 'name') + f('Your name', 'ownerName') +
       f('Business email', 'email', { type: 'email' }) + f('Phone', 'phone', { phone: true }) + f('Address', 'address', { area: true, rows: 2 }) +
       f('Website', 'website') + f('FAA Part 107 certificate # (optional)', 'part107') + '</div>' +
-      '<div class="card pad"><h3>Numbering</h3><div class="row2">' + f('Estimate prefix', 'estimatePrefix') + f('Next estimate #', 'nextEstimateNumber', { mode: 'numeric' }) +
-      '</div><div class="row2">' + f('Invoice prefix', 'invoicePrefix') + f('Next invoice #', 'nextInvoiceNumber', { mode: 'numeric' }) + '</div></div>' +
+      '<div class="card pad"><h3>Numbering</h3><div class="row2">' + f('Estimate prefix', 'estimatePrefix') + f('Invoice prefix', 'invoicePrefix') + '</div>' +
+      '<label>Next number<input data-sf="nextNumber" inputmode="numeric" value="' +
+        Math.max(Number(st.nextEstimateNumber) || 1, Number(st.nextInvoiceNumber) || 1) + '"></label>' +
+      '<p class="hint">Estimates and invoices share one count. An invoice made from an estimate keeps its number (EST-0007 \u2192 INV-0007).</p></div>' +
       '</div><div>' +
       '<div class="card pad"><h3>Appearance</h3><div class="theme-choice">' +
       [['system', 'Match this computer'], ['light', 'Light'], ['dark', 'Dark']].map(function (o) {
@@ -734,7 +736,11 @@
     document.querySelectorAll('[data-sf]').forEach(function (el) {
       var k = el.getAttribute('data-sf');
       var v = el.value;
-      if (k === 'nextEstimateNumber' || k === 'nextInvoiceNumber') st[k] = Math.max(parseInt(v, 10) || st[k], 1);
+      if (k === 'nextNumber') {
+        var n = Math.max(parseInt(v, 10) || Math.max(Number(st.nextEstimateNumber) || 1, Number(st.nextInvoiceNumber) || 1), 1);
+        st.nextEstimateNumber = n;
+        st.nextInvoiceNumber = n;
+      }
       else if (k === 'invoiceDueDays' || k === 'estimateValidDays') st[k] = parseInt(v, 10) >= 0 ? parseInt(v, 10) : st[k];
       else if (k === 'defaultTaxPercent') st[k] = Math.max(Core.parseNumber(v) || 0, 0);
       else if (k === 'phone') st[k] = Core.phone(v);
@@ -980,7 +986,11 @@
         clientUid: est.clientUid, jobLocation: est.jobLocation, jobDate: est.jobDate, taxPercent: est.taxPercent,
         discountCents: est.discountCents, notes: est.notes, sourceEstimateUid: est.uid, items: copy(est.items || []),
       });
-      inv.number = assignNumber('INVOICE');
+      // Keep the estimate's number (EST-0007 -> INV-0007) unless that invoice number is already taken.
+      var st = settings();
+      var matching = Core.matchingInvoiceNumber(est.number, st.estimatePrefix, st.invoicePrefix);
+      var taken = docsOf('INVOICE').some(function (d) { return d.number === matching; });
+      inv.number = matching && !taken ? matching : assignNumber('INVOICE');
       putDoc(inv);
       if (est.status !== 'ACCEPTED') putDoc(Object.assign({}, est, { status: 'ACCEPTED' }));
       toast('Invoice ' + inv.number + ' created');
